@@ -205,6 +205,8 @@ test-integration-cov:
 test-all: test-unit test-e2e test-integration test-ledger-mock test-race
 
 TEST_PACKAGES=./...
+TEST_UNIT_SHARD ?=
+TEST_UNIT_SHARDS_FILE ?= .github/test-unit-shards.txt
 TEST_TARGETS := test-unit test-unit-amino test-unit-proto test-ledger-mock test-race test-ledger test-race
 
 # Test runs-specific rules. To add a new test target, just add
@@ -218,6 +220,14 @@ test-race: test_tags += cgo ledger test_ledger_mock
 test-race: ARGS=-race
 test-race: TEST_PACKAGES=$(PACKAGES_NOSIMULATION)
 $(TEST_TARGETS): run-tests
+
+test-unit-shard: test_tags += cgo ledger test_ledger_mock norace
+test-unit-shard: validate-test-unit-shards
+	@echo "Starting unit tests for shard $(TEST_UNIT_SHARD)"
+	@scripts/run-test-unit-shard.sh "$(TEST_UNIT_SHARD)" "$(CURDIR)/$(TEST_UNIT_SHARDS_FILE)" -tags "$(test_tags)"
+
+validate-test-unit-shards:
+	@scripts/validate-test-unit-shards.sh "$(CURDIR)/$(TEST_UNIT_SHARDS_FILE)"
 
 # check-* compiles and collects tests without running them
 # note: go test -c doesn't support multiple packages yet (https://github.com/golang/go/issues/15513)
@@ -255,7 +265,7 @@ else
 	exit $$finalec
 endif
 
-.PHONY: run-tests test test-all $(TEST_TARGETS)
+.PHONY: run-tests test test-all test-unit-shard validate-test-unit-shards $(TEST_TARGETS)
 
 test-sim-nondeterminism:
 	@echo "Running non-determinism test..."

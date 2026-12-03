@@ -25,8 +25,12 @@ jobs:
         run: make build
 
   test-unit:
-    name: test-unit
+    name: test-unit (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['00', '01', '02', '03']
     steps:
       - uses: actions/checkout@v7
 
@@ -38,7 +42,7 @@ jobs:
           cache-dependency-path: go.sum
 
       - name: 'Run unit tests'
-        run: make test-unit
+        run: make test-unit-shard TEST_UNIT_SHARD=${{ matrix.shard }}
 
   test-e2e:
     name: test-e2e
